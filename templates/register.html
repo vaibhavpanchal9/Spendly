@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Create account — RupeeFlow{% endblock %}
+
+{% block content %}
+        <section class="auth">
+            <div class="card auth-card">
+                <div class="auth-head">
+                    <h2 class="section-title">Create your account</h2>
+                    <p class="card-desc">Enter your monthly income and RupeeFlow builds a balanced starter plan.</p>
+                </div>
+
+                {% if errors %}
+                <div class="form-error" role="alert">
+                    <ul>{% for message in errors %}<li>{{ message }}</li>{% endfor %}</ul>
+                </div>
+                {% endif %}
+
+                <form method="post" action="{{ url_for('register') }}" class="stack">
+                    {{ csrf_field() }}
+                    <label class="field">
+                        <span class="label">Full name</span>
+                        <input class="input" type="text" name="name" value="{{ form.get('name', '') }}" maxlength="80"
+                               placeholder="Your name" autocomplete="name" required autofocus>
+                    </label>
+                    <label class="field">
+                        <span class="label">Email address</span>
+                        <input class="input" type="email" name="email" value="{{ form.get('email', '') }}"
+                               placeholder="you@example.com" autocomplete="email" required>
+                    </label>
+                    <label class="field">
+                        <span class="label">Password</span>
+                        <input class="input" type="password" name="password" minlength="8" placeholder="At least 8 characters"
+                               autocomplete="new-password" required>
+                    </label>
+                    <div class="grid-2">
+                        <label class="field">
+                            <span class="label">Earned Salary (₹)</span>
+                            <input class="input" type="number" name="salary" value="{{ form.get('salary', '') }}" min="0"
+                                   step="500" inputmode="numeric" placeholder="15000" required>
+                        </label>
+                        <label class="field">
+                            <span class="label">Parental Support (₹)</span>
+                            <input class="input" type="number" name="other_income" value="{{ form.get('other_income', '') }}"
+                                   min="0" step="500" inputmode="numeric" placeholder="10000 (optional)">
+                        </label>
+                    </div>
+                    <p class="field-hint">You can change both, and every bucket, later on the dashboard.</p>
+                    <button class="btn btn--primary btn--block" type="submit">Create account</button>
+                </form>
+            </div>
+
+            <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+        </section>
+{% endblock %}

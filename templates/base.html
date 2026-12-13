@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}RupeeFlow — Personal Money OS{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-stack" aria-live="polite">
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        {% set kind = category if category in ('success', 'error', 'info') else 'info' %}
+        <div class="toast toast--{{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+
+    <!-- Custom Modal for Confirmations & Editing -->
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+        <div id="modal-content" class="modal" role="dialog" aria-modal="true">
+            <!-- Populated dynamically -->
+        </div>
+    </div>
+
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+        <div class="container">
+            <div class="header-top">
+                <!-- Brand -->
+                <div class="brand">
+                    <span class="brand-logo" aria-hidden="true">₹</span>
+                    <div class="brand-text">
+                        <h1 class="brand-title">
+                            RupeeFlow
+                            <span class="brand-pill">Personal Money OS</span>
+                        </h1>
+                        <p class="brand-sub">{% if g.user %}Built for {{ g.user.name }} · {% endif %}Smart ₹ Allocation &amp; Growth</p>
+                    </div>
+                </div>
+
+                {% block header_controls %}{% endblock %}
+            </div>
+
+            {% block tabs %}{% endblock %}
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="main" class="main container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        RupeeFlow — Personal Money OS · All data stored in your RupeeFlow database (SQLite)
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

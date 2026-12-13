@@ -1,0 +1,2 @@
+# Ruff (the linter your editor runs): treat finance.py and database/ as this project's own modules.
+src = ["."]

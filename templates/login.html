@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in — RupeeFlow{% endblock %}
+
+{% block content %}
+        <section class="auth">
+            <div class="card auth-card">
+                <div class="auth-head">
+                    <h2 class="section-title">Welcome back</h2>
+                    <p class="card-desc">Sign in to open your RupeeFlow</p>
+                </div>
+
+                {% if error %}
+                <div class="form-error" role="alert">{{ error }}</div>
+                {% endif %}
+
+                <form method="post" action="{{ url_for('login') }}" class="stack">
+                    {{ csrf_field() }}
+                    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+                    <label class="field">
+                        <span class="label">Email address</span>
+                        <input class="input" type="email" name="email" value="{{ email }}" placeholder="you@example.com"
+                               autocomplete="email" required autofocus>
+                    </label>
+                    <label class="field">
+                        <span class="label">Password</span>
+                        <input class="input" type="password" name="password" placeholder="Your password"
+                               autocomplete="current-password" required>
+                    </label>
+                    <button class="btn btn--primary btn--block" type="submit">Sign in</button>
+                </form>
+            </div>
+
+            <p class="auth-switch">New to RupeeFlow? <a href="{{ url_for('register') }}">Create an account</a></p>
+        </section>
+{% endblock %}

@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block head %}
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block header_controls %}
+                <!-- Data Controls (Export / Import / Reset) -->
+                <div class="header-actions">
+                    <button type="button" id="btn-export" class="ctl-btn">
+                        <svg class="ctl-icon ctl-icon--emerald" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Export JSON
+                    </button>
+                    <label class="ctl-btn">
+                        <svg class="ctl-icon ctl-icon--indigo" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        Import JSON
+                        <input type="file" id="import-file" accept=".json,application/json" class="sr-only">
+                    </label>
+                    <button type="button" id="btn-reset" class="ctl-btn ctl-btn--danger">
+                        <svg class="ctl-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        Reset
+                    </button>
+                    <form method="post" action="{{ url_for('logout') }}">
+                        {{ csrf_field() }}
+                        <button type="submit" class="ctl-btn">
+                            <svg class="ctl-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                            Sign out
+                        </button>
+                    </form>
+                </div>
+{% endblock %}
+
+{% block tabs %}
+            <!-- 4-Tab Navigation -->
+            <nav class="tabs" role="tablist" aria-label="Main Tabs">
+                <button type="button" id="tab-btn-dashboard" class="tab" role="tab" data-tab="dashboard" aria-controls="tab-dashboard">
+                    <span aria-hidden="true">📊</span> Dashboard &amp; Budget Plan
+                </button>
+                <button type="button" id="tab-btn-expenses" class="tab" role="tab" data-tab="expenses" aria-controls="tab-expenses">
+                    <span aria-hidden="true">🧾</span> Daily Expense Log
+                </button>
+                <button type="button" id="tab-btn-goals" class="tab" role="tab" data-tab="goals" aria-controls="tab-goals">
+                    <span aria-hidden="true">🎯</span> Goals &amp; Portfolio
+                </button>
+                <button type="button" id="tab-btn-scaler" class="tab" role="tab" data-tab="scaler" aria-controls="tab-scaler">
+                    <span aria-hidden="true">🚀</span> Promotion &amp; Salary Scaler
+                </button>
+            </nav>
+{% endblock %}
+
+{% block content %}
+        <!-- ==================== TAB 1: DASHBOARD & BUDGET PLAN ==================== -->
+        <section id="tab-dashboard" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-dashboard">
+            <!-- KPI Summary Cards -->
+            <div class="kpi-grid">
+                <div class="card kpi">
+                    <div class="kpi-head">
+                        <span>Total Monthly Inflow</span>
+                        <span class="badge badge--indigo">Income</span>
+                    </div>
+                    <div id="kpi-inflow" class="kpi-value">₹0</div>
+                    <div id="kpi-inflow-sub" class="kpi-sub">&nbsp;</div>
+                </div>
+
+                <div class="card kpi">
+                    <div class="kpi-head">
+                        <span>Invested &amp; Saved</span>
+                        <span id="kpi-savings-badge" class="badge badge--emerald">0%</span>
+                    </div>
+                    <div id="kpi-saved" class="kpi-value kpi-value--emerald">₹0</div>
+                    <div id="kpi-saved-sub" class="kpi-sub">SIPs + Stocks + Gold + Goals</div>
+                </div>
+
+                <div class="card kpi">
+                    <div class="kpi-head">
+                        <span>Daily Spend Remaining</span>
+                        <span class="badge badge--amber">Living</span>
+                    </div>
+                    <div id="kpi-daily-rem" class="kpi-value kpi-value--amber">₹0</div>
+                    <div id="kpi-daily-sub" class="kpi-sub">&nbsp;</div>
+                </div>
+
+                <div class="card kpi">
+                    <div class="kpi-head">
+                        <span>Safe EMI / Buffer Cap</span>
+                        <span id="kpi-emi-badge" class="badge badge--emerald">Swept</span>
+                    </div>
+                    <div id="kpi-emi" class="kpi-value">₹0</div>
+                    <div id="kpi-emi-sub" class="kpi-sub">&nbsp;</div>
+                </div>
+            </div>
+
+            <!-- Budget Validation Banner -->
+            <div id="budget-status-banner" class="banner" role="status">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Main Grid: Allocation Editor + Chart -->
+            <div class="dash-grid">
+                <!-- Left: Income & 9 Allocation Buckets -->
+                <div class="stack-lg">
+                    <!-- Income Card -->
+                    <div class="card stack">
+                        <h2 class="card-title"><span class="dot dot--indigo" aria-hidden="true"></span>Monthly Income Sources</h2>
+                        <div class="grid-2">
+                            <label class="field">
+                                <span class="label">Earned Salary (₹)</span>
+                                <input id="input-salary" type="number" min="0" step="500" inputmode="numeric" class="input input--strong">
+                            </label>
+                            <label class="field">
+                                <span class="label">Parental Support (₹)</span>
+                                <input id="input-support" type="number" min="0" step="500" inputmode="numeric" class="input input--strong">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 9 Buckets Card -->
+                    <div class="card stack">
+                        <div class="card-head">
+                            <h2 class="card-title"><span class="dot dot--emerald" aria-hidden="true"></span>Monthly Allocation Buckets</h2>
+                            <!-- EMI Active Toggle -->
+                            <label class="switch-label">
+                                <span>EMI Active this month?</span>
+                                <input type="checkbox" id="toggle-emi-active" class="switch-input">
+                                <span class="switch switch--rose" aria-hidden="true"></span>
+                            </label>
+                        </div>
+
+                        <div id="buckets-list" class="bucket-list">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Doughnut Chart & Summary Breakdown -->
+                <div class="stack-lg">
+                    <div class="card chart-card">
+                        <h2 class="card-title card-title--plain">Allocation Breakdown</h2>
+                        <p class="card-desc">Percentage split across Investments, Goals, EMI/Buffer &amp; Daily Spends</p>
+                        <div class="chart-box chart-box--doughnut">
+                            <canvas id="budgetDoughnutChart" role="img"
+                                    aria-label="Doughnut chart of the allocation breakdown. The amounts are listed below it."></canvas>
+                        </div>
+                        <div id="doughnut-legend" class="legend-grid">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Quick Strategy Note -->
+                    <div class="note-card">
+                        <h3 class="note-title"><span aria-hidden="true">💡</span> Smart Money Rule for Age 22</h3>
+                        <p id="strategy-note" class="note-text">
+                            <!-- Populated dynamically -->
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: DAILY EXPENSE LOG ==================== -->
+        <section id="tab-expenses" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-expenses" hidden>
+            <!-- Progress & Daily Allowance Card -->
+            <div class="card card--roomy stack">
+                <div class="card-head">
+                    <div>
+                        <h2 class="section-title">Monthly Daily Spends Tracker</h2>
+                        <p class="card-desc">Tracks spending against your Daily Spends &amp; Living Expenses bucket</p>
+                    </div>
+                    <div class="allowance">
+                        <div class="allowance-label">Safe Daily Allowance (Rest of Month)</div>
+                        <div id="exp-daily-allowance" class="allowance-value">₹0 / day</div>
+                    </div>
+                </div>
+
+                <div class="progress progress--lg">
+                    <div id="exp-progress-bar" class="progress-bar progress-bar--ok" style="width: 0%"></div>
+                </div>
+
+                <div class="stat-row">
+                    <span>Spent: <strong id="exp-spent-total">₹0</strong></span>
+                    <span>Budget: <strong id="exp-budget-total">₹0</strong></span>
+                    <span>Remaining: <strong id="exp-remaining-total" class="text-emerald">₹0</strong></span>
+                </div>
+            </div>
+
+            <!-- Add Expense Form -->
+            <form id="expense-form" class="card stack">
+                <h3 class="card-title card-title--plain">Log a New Expense</h3>
+                <div class="expense-grid">
+                    <label class="field">
+                        <span class="label">Date</span>
+                        <input id="exp-date" type="date" required class="input">
+                    </label>
+                    <label class="field expense-grid__wide">
+                        <span class="label">Description</span>
+                        <input id="exp-desc" type="text" required maxlength="120" placeholder="e.g., Lunch, Metro pass, Coffee" class="input">
+                    </label>
+                    <label class="field">
+                        <span class="label">Category</span>
+                        <select id="exp-cat" class="input">
+                            {% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span class="label">Amount (₹)</span>
+                        <input id="exp-amount" type="number" min="1" step="1" required placeholder="250" inputmode="numeric" class="input">
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary">+ Add Expense</button>
+                </div>
+            </form>
+
+            <!-- Filterable Expense Table -->
+            <div class="card stack">
+                <div class="card-head">
+                    <h3 class="card-title card-title--plain">Expense History</h3>
+                    <div class="filters">
+                        <select id="exp-filter-cat" class="input input--sm" aria-label="Filter by category">
+                            <option value="ALL">All Categories</option>
+                            {% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
+                        </select>
+                        <input id="exp-search" type="text" placeholder="Search description..." class="input input--sm" aria-label="Search description">
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Description</th>
+                                <th scope="col">Category</th>
+                                <th scope="col" class="num">Amount</th>
+                                <th scope="col" class="num">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expense-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: GOALS & PORTFOLIO TRACKER ==================== -->
+        <section id="tab-goals" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-goals" hidden>
+            <div class="page-head">
+                <div>
+                    <h2 class="section-title">Goals &amp; Sinking Funds</h2>
+                    <p class="card-desc">Track progress toward your Projector, Trip Fund, Emergency Fund, and custom milestones</p>
+                </div>
+                <button type="button" id="btn-add-goal" class="btn btn--indigo">+ Add New Goal</button>
+            </div>
+
+            <!-- Goals Grid -->
+            <div id="goals-grid" class="goals-grid">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: PROMOTION & SALARY SCALER ==================== -->
+        <section id="tab-scaler" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-scaler" hidden>
+            <!-- Controls Card -->
+            <div class="card card--roomy stack-lg">
+                <div class="card-head card-head--wide">
+                    <div>
+                        <h2 class="section-title">Promotion &amp; Salary Raise Simulator</h2>
+                        <p class="card-desc">Applies the <strong>50/25/25 Increment Rule</strong> to income above <span id="scaler-base-total">your current plan</span> (50% Investments, 25% Goals &amp; Emergency, 25% Daily Spends) &amp; caps safe EMI at 10% of earned salary.</p>
+                    </div>
+                    <label class="switch-label">
+                        <span id="scaler-support-label">Include Parental Support?</span>
+                        <input type="checkbox" id="scaler-include-support" checked class="switch-input">
+                        <span class="switch" aria-hidden="true"></span>
+                    </label>
+                </div>
+
+                <div class="scaler-grid">
+                    <div class="stack-sm">
+                        <div class="slider-head">
+                            <label class="muted" for="scaler-salary-slider">New Monthly Earned Salary</label>
+                            <span id="scaler-salary-display" class="salary-display">₹0</span>
+                        </div>
+                        <input id="scaler-salary-slider" type="range" min="{{ scaler.min }}" max="{{ scaler.max }}" step="1000"
+                               value="{{ [[scaler.start, scaler.min]|max, scaler.max]|min }}" class="range range--lg">
+                        <div class="slider-ticks" aria-hidden="true">
+                            <span>₹15,000</span>
+                            <span>₹50,000</span>
+                            <span>₹1,00,000</span>
+                            <span>₹1,50,000</span>
+                            <span>₹2,00,000</span>
+                        </div>
+                    </div>
+                    <div class="scaler-actions">
+                        <input id="scaler-salary-input" type="number" min="0" step="1000" value="{{ scaler.start }}" inputmode="numeric"
+                               class="input input--strong" aria-label="New monthly earned salary in rupees">
+                        <button type="button" id="btn-apply-scaler" class="btn btn--primary btn--block">Apply Scaled Plan to Active Budget</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Side-by-Side Comparison & Wealth Projection Chart -->
+            <div class="grid-12">
+                <!-- Comparison Table -->
+                <div class="card stack span-6">
+                    <div class="card-head">
+                        <h3 class="card-title card-title--plain">Current vs. Scaled Plan</h3>
+                        <span id="scaler-total-inflow-badge" class="badge badge--indigo badge--lg">New Total: ₹0</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table table--compact">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Bucket</th>
+                                    <th scope="col" class="num">Current</th>
+                                    <th scope="col" class="num">Scaled</th>
+                                    <th scope="col" class="num">Diff</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scaler-comparison-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Wealth Growth Projection Chart -->
+                <div class="card stack span-6 projection-card">
+                    <div>
+                        <h3 class="card-title card-title--plain">1, 3 &amp; 5-Year Wealth Projection</h3>
+                        <p class="card-desc">Assumes 12% Equity CAGR (SIPs + Stocks), 9% Gold/Silver, 6% Emergency Fund</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="wealthProjectionChart" role="img"
+                                aria-label="Stacked bar chart of the projected corpus after 1, 3 and 5 years. The totals are listed below it."></canvas>
+                    </div>
+                    <div id="projection-summary" class="summary-grid">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <script type="application/json" id="app-data">{{ app_data|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}
